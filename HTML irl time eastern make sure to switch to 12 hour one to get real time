@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Real-time Clock — Eastern (America/New_York)</title>
+  <style>
+    :root{
+      --bg:#0f1724; --card:#0b1220; --accent:#60a5fa; --text:#e6eef8;
+    }
+    body{
+      margin:0;
+      min-height:100vh;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      background:linear-gradient(135deg,#071029 0%, #0f1724 100%);
+      color:var(--text);
+      font-family:Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    }
+    .card{
+      background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+      border:1px solid rgba(255,255,255,0.04);
+      padding:28px;
+      border-radius:14px;
+      box-shadow:0 8px 30px rgba(2,6,23,0.6);
+      text-align:center;
+      min-width:320px;
+    }
+    .time{
+      font-size:3rem;
+      font-weight:700;
+      letter-spacing:0.02em;
+      color:var(--text);
+      margin:6px 0;
+    }
+    .date{
+      font-size:1rem;
+      color:rgba(230,238,248,0.8);
+    }
+    .meta{
+      margin-top:12px;
+      display:flex;
+      gap:8px;
+      justify-content:center;
+      align-items:center;
+      flex-wrap:wrap;
+    }
+    button{
+      background:transparent;
+      color:var(--text);
+      border:1px solid rgba(255,255,255,0.06);
+      padding:8px 10px;
+      border-radius:8px;
+      cursor:pointer;
+      font-size:0.9rem;
+    }
+    button:hover{ border-color:var(--accent); }
+    .small { font-size:0.85rem; color:rgba(230,238,248,0.7); }
+  </style>
+</head>
+<body>
+  <div class="card" role="region" aria-label="Real-time clock (Eastern)">
+    <div id="time" class="time">--:--:--</div>
+    <div id="date" class="date">Loading date...</div>
+
+    <div class="meta" role="toolbar" aria-label="Clock controls">
+      <button id="toggleFormat" title="Toggle 12/24 hour">Switch to 12-hour</button>
+      <div class="small">Time zone: Eastern (<code>America/New_York</code>)</div>
+    </div>
+  </div>
+
+  <script>
+    (function(){
+      const timeEl = document.getElementById('time');
+      const dateEl = document.getElementById('date');
+      const toggleBtn = document.getElementById('toggleFormat');
+
+      const timeZone = 'America/New_York'; // Eastern
+      let use24Hour = true;
+
+      function update(){
+        const now = new Date();
+
+        // Time formatting using Intl with the specified timeZone
+        const timeOptions = {
+          timeZone,
+          hour: 'numeric',
+          minute: '2-digit',
+          second: '2-digit',
+          hour12: !use24Hour
+        };
+        if(use24Hour){
+          // prefer h23 hour cycle for consistent 24-hour formatting
+          timeOptions.hourCycle = 'h23';
+        }
+
+        const dateOptions = {
+          timeZone,
+          weekday: 'long',
+          year: 'numeric',
+          month: 'short',
+          day: 'numeric'
+        };
+
+        try {
+          timeEl.textContent = new Intl.DateTimeFormat(undefined, timeOptions).format(now);
+          dateEl.textContent = new Intl.DateTimeFormat(undefined, dateOptions).format(now);
+        } catch (e) {
+          // fallback if Intl not available
+          const parts = new Date(now.toLocaleString('en-US', { timeZone })).toTimeString().split(' ')[0];
+          timeEl.textContent = parts;
+          dateEl.textContent = new Date(now.toLocaleString('en-US', { timeZone })).toDateString();
+        }
+      }
+
+      toggleBtn.addEventListener('click', () => {
+        use24Hour = !use24Hour;
+        toggleBtn.textContent = use24Hour ? 'Switch to 12-hour' : 'Switch to 24-hour';
+        update();
+      });
+
+      // Start immediately and sync updates to the system clock seconds boundary
+      update();
+      const msUntilNextSecond = 1000 - (Date.now() % 1000);
+      setTimeout(() => {
+        update();
+        setInterval(update, 1000);
+      }, msUntilNextSecond);
+    })();
+  </script>
+</body>
+</html>
